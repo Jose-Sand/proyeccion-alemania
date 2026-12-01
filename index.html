@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proyección financiera — José</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --ink:#17233B; --muted:#5B6678; --line:#D5DBE3;
+  --cop:#2F6FB0; --usd:#2E7D57; --debt:#B4443A; --eur:#B8862A; --field:#F6F8FA;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121A28; --surface:#1A2436; --ink:#E7ECF3; --muted:#9AA6B8; --line:#2C3A52;
+    --cop:#6FA8E3; --usd:#5DBB8C; --debt:#E07A6F; --eur:#E2B65A; --field:#202C42;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121A28; --surface:#1A2436; --ink:#E7ECF3; --muted:#9AA6B8; --line:#2C3A52;
+  --cop:#6FA8E3; --usd:#5DBB8C; --debt:#E07A6F; --eur:#E2B65A; --field:#202C42;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+aside{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 18px 18px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+@media (max-width:900px){aside{position:static;max-height:none}}
+h1{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:1.9rem;line-height:1.15;margin:0 0 4px}
+h2{font-family:Fraunces,Georgia,serif;font-weight:500;font-size:1.25rem;margin:0 0 12px}
+details{border-bottom:1px solid var(--line);padding:10px 0}
+details:last-of-type{border-bottom:0}
+summary{cursor:pointer;font-weight:600;padding:4px 0;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted)}
+details[open] summary::after{content:"−"}
+label{display:block;font-size:.85rem;color:var(--muted);margin-top:10px}
+input,select{width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--cop);outline-offset:2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:.88rem}
+.chk input{width:auto;margin-top:4px}
+.debt{border:1px solid var(--line);border-radius:10px;padding:4px 10px 10px;margin-top:10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:7px 12px}
+.reset{margin-top:14px;width:100%}
+main{display:flex;flex-direction:column;gap:22px;min-width:0}
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
+.hero .goal{font-family:Fraunces,Georgia,serif;font-size:clamp(2rem,5vw,3.2rem);font-weight:700;line-height:1.05}
+.hero .goal small{font-size:.45em;font-weight:500;color:var(--muted)}
+.bar{height:14px;background:var(--field);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:16px 0 10px}
+.bar>span{display:block;height:100%;background:var(--eur);border-radius:99px;transition:width .4s}
+.hero p{margin:4px 0;color:var(--muted)}
+.hero p strong{color:var(--ink)}
+.flows{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.flow{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:14px 16px}
+.flow .v{font-size:1.35rem;font-weight:700}
+.flow .d{color:var(--muted);font-size:.85rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem;white-space:nowrap}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--muted);font-size:.8rem}
+td.neg{color:var(--debt);font-weight:600}
+tr.hit td{background:color-mix(in srgb,var(--eur) 14%,transparent)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+svg text{fill:var(--muted);font-size:11px;font-family:Figtree,system-ui,sans-serif}
+.paid{color:var(--usd);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside aria-label="Datos editables">
+  <details open>
+    <summary>Saldos al 1 de diciembre 2026</summary>
+    <label>Ahorro en USD<input type="number" data-k="saldoUSD"></label>
+    <label>Cuenta colombiana (COP)<input type="number" data-k="saldoCOP"></label>
+    <label class="chk"><input type="checkbox" data-k="sumarCopDic"> Sumar el sueldo COP en diciembre (desmárcalo si ya está en el saldo)</label>
+    <label class="chk"><input type="checkbox" data-k="sumarUsdDic"> Sumar el pago USD en diciembre</label>
+  </details>
+  <details open>
+    <summary>Ingresos</summary>
+    <label>Colombia: salario bruto (COP)<input type="number" data-k="brutoCOP"></label>
+    <label>Colombia: neto recibido (COP)<input type="number" data-k="netoCOP"></label>
+    <label>EE. UU.: pago mensual (USD, stablecoin)<input type="number" data-k="usd"></label>
+    <label>Fecha de ingreso (para la prima)<input type="date" data-k="fechaIngreso"></label>
+    <label class="chk"><input type="checkbox" data-k="prima"> Sumar la prima (medio sueldo por semestre, en junio y diciembre, proporcional a los días trabajados)</label>
+  </details>
+  <details open>
+    <summary>Tasas de cambio</summary>
+    <div class="row2">
+      <label>USD → COP<input type="number" data-k="trm"></label>
+      <label>EUR → COP<input type="number" data-k="eurcop"></label>
+    </div>
+  </details>
+  <details>
+    <summary>Gastos fijos mensuales (COP)</summary>
+    <label>Arriendo<input type="number" data-k="arriendo"></label>
+    <div class="row2">
+      <label>Servicios<input type="number" data-k="servicios"></label>
+      <label>Internet<input type="number" data-k="internet"></label>
+    </div>
+    <div class="row2">
+      <label>Comida mínimo<input type="number" data-k="comidaMin"></label>
+      <label>Comida máximo<input type="number" data-k="comidaMax"></label>
+    </div>
+    <label>Comida a usar en la proyección
+      <select data-k="comidaModo"><option value="min">Mínimo</option><option value="prom">Promedio</option><option value="max">Máximo</option></select>
+    </label>
+    <label>Gastos extra<input type="number" data-k="extras"></label>
+  </details>
+  <details>
+    <summary>Deudas</summary>
+    <label class="chk"><input type="checkbox" data-k="inyectar"> Inyectar todo el sobrante de la cuenta COP a las deudas cada mes (primero la de mayor interés)</label>
+    <div id="debts"></div>
+  </details>
+  <details>
+    <summary>Meta y proyección</summary>
+    <label>Meta Alemania (EUR)<input type="number" data-k="meta"></label>
+    <label>Fecha límite de la meta<input type="month" data-k="metaLimite"></label>
+    <label>Meses a proyectar<input type="number" data-k="meses" min="1" max="120"></label>
+    <label class="chk"><input type="checkbox" data-k="contarCOP"> Contar el saldo de la cuenta COP para la meta</label>
+  </details>
+  <button class="reset" id="reset">Restablecer valores iniciales</button>
+</aside>
+
+<main>
+  <section class="hero" aria-live="polite">
+    <h1>Alemania, Chancenkarte</h1>
+    <div class="goal" id="goalNow"></div>
+    <div class="bar" role="progressbar" aria-label="Avance de la meta" id="barWrap"><span id="bar"></span></div>
+    <p id="goalDate"></p>
+    <p id="goalNote"></p>
+    <p id="goalDeadline"></p>
+  </section>
+
+  <section class="flows" id="flows"></section>
+
+  <section class="panel">
+    <h2>Deudas</h2>
+    <p id="debtCompare" style="margin:0 0 12px;color:var(--muted)"></p>
+    <div class="scroll"><table id="debtTable"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Evolución</h2>
+    <div class="legend">
+      <span><i style="background:var(--eur)"></i>Fondo para la meta (EUR)</span>
+      <span><i style="background:var(--debt)"></i>Deuda total (EUR equiv.)</span>
+      <span><i style="background:var(--line);height:1px;border-top:1px dashed var(--muted)"></i>Meta</span>
+    </div>
+    <div class="scroll"><svg id="chart" viewBox="0 0 800 260" width="100%" style="min-width:560px" role="img" aria-label="Gráfico de fondo para la meta y deuda total"></svg></div>
+  </section>
+
+  <section class="panel">
+    <h2>Proyección mensual</h2>
+    <div class="scroll"><table id="proj"></table></div>
+  </section>
+</main>
+</div>
+
+<script>
+const DEFAULTS = {
+  saldoUSD:12800, saldoCOP:7100000, sumarCopDic:false, sumarUsdDic:true,
+  brutoCOP:10000000, netoCOP:9100000, usd:5000,
+  trm:3498, eurcop:4100,
+  arriendo:2500000, servicios:300000, internet:100000, comidaMin:500000, comidaMax:700000, comidaModo:"max", extras:1000000,
+  deudas:[
+    {nombre:"Rappi", saldo:5300000, ea:25, cuota:400000},
+    {nombre:"Rappi (sin intereses)", saldo:750000, ea:0, cuota:300000},
+    {nombre:"Vivienda (sin intereses)", saldo:4500000, ea:0, cuota:940000},
+    {nombre:"Tarjeta de crédito (vivienda)", saldo:8100000, ea:25, cuota:1150000}
+  ],
+  meta:13092, metaLimite:"2026-12", meses:25, contarCOP:true,
+  fechaIngreso:"2026-07-27", prima:true, inyectar:true
+};
+const KEY = "finanzas-jose-v2";
+let S;
+try { S = Object.assign(structuredClone(DEFAULTS), JSON.parse(localStorage.getItem(KEY)) || {}); } catch(e){ S = structuredClone(DEFAULTS); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} };
+
+const fCOP = n => "$" + Math.round(n).toLocaleString("es-CO");
+const fUSD = n => "US$" + Math.round(n).toLocaleString("es-CO");
+const fEUR = n => Math.round(n).toLocaleString("es-CO") + " €";
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const label = m => { const t = 11 + m; return MESES[t % 12] + " " + (2026 + Math.floor(t / 12)); };
+
+function fillInputs(){
+  document.querySelectorAll("[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === "checkbox") el.checked = !!S[k]; else el.value = S[k];
+  });
+}
+function bindInputs(){
+  fillInputs();
+  document.querySelectorAll("[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    el.addEventListener("input", () => {
+      S[k] = el.type === "checkbox" ? el.checked : (el.tagName === "SELECT" || el.type === "date" || el.type === "month" ? el.value : Number(el.value) || 0);
+      save(); render();
+    });
+  });
+}
+function bindDebts(){
+  const box = document.getElementById("debts");
+  box.innerHTML = S.deudas.map((d,i) => `
+    <div class="debt">
+      <label>Nombre<input data-d="${i}" data-f="nombre" value="${d.nombre.replace(/"/g,"&quot;")}"></label>
+      <label>Saldo (COP)<input type="number" data-d="${i}" data-f="saldo" value="${d.saldo}"></label>
+      <div class="row2">
+        <label>Interés E.A. (%)<input type="number" step="0.1" data-d="${i}" data-f="ea" value="${d.ea}"></label>
+        <label>Cuota mensual<input type="number" data-d="${i}" data-f="cuota" value="${d.cuota}"></label>
+      </div>
+    </div>`).join("");
+  box.querySelectorAll("input").forEach(el => el.addEventListener("input", () => {
+    const d = S.deudas[el.dataset.d], f = el.dataset.f;
+    d[f] = f === "nombre" ? el.value : Number(el.value) || 0;
+    save(); render();
+  }));
+}
+
+const d360 = (a, b) => (b.y - a.y) * 360 + (b.m - a.m) * 30 + (Math.min(b.d, 30) - Math.min(a.d, 30)) + 1;
+function primaDe(y, sem){
+  if (!S.prima || !S.fechaIngreso) return 0;
+  const [iy, im, id] = S.fechaIngreso.split("-").map(Number);
+  const ini = {y:iy, m:im, d:id};
+  const semIni = sem === 1 ? {y, m:1, d:1} : {y, m:7, d:1};
+  const semFin = sem === 1 ? {y, m:6, d:30} : {y, m:12, d:30};
+  const cmp = (a, b) => (a.y - b.y) || (a.m - b.m) || (a.d - b.d);
+  const desde = cmp(ini, semIni) > 0 ? ini : semIni;
+  if (cmp(desde, semFin) > 0) return 0;
+  return S.brutoCOP * Math.min(180, d360(desde, semFin)) / 360;
+}
+function project(inyectar = S.inyectar){
+  const comida = S.comidaModo === "min" ? S.comidaMin : S.comidaModo === "prom" ? (S.comidaMin + S.comidaMax) / 2 : S.comidaMax;
+  const gastos = S.arriendo + S.servicios + S.internet + comida + S.extras;
+  const debts = S.deudas.map(d => ({...d, bal:d.saldo, r:Math.pow(1 + d.ea/100, 1/12) - 1, int:0, paid:d.saldo <= 0 ? "Pagada" : null}));
+  let cop = S.saldoCOP, usd = S.saldoUSD, metaMes = null, todasMes = null;
+  const orden = debts.map((d,i) => i).sort((a,b) => (debts[b].ea - debts[a].ea) || (debts[a].saldo - debts[b].saldo));
+  const [ly, lm] = (S.metaLimite || "2026-12").split("-").map(Number);
+  let fondoLimite = null;
+  const rows = [];
+  const n = Math.max(1, Math.min(120, Math.round(S.meses)));
+  for (let m = 0; m < n; m++){
+    const inCOP = (m === 0 && !S.sumarCopDic) ? 0 : S.netoCOP;
+    const inUSD = (m === 0 && !S.sumarUsdDic) ? 0 : S.usd;
+    const mes = (11 + m) % 12 + 1, anio = 2026 + Math.floor((11 + m) / 12);
+    const prima = mes === 6 ? primaDe(anio, 1) : mes === 12 ? primaDe(anio, 2) : 0;
+    cop += inCOP + prima; usd += inUSD;
+    let pagos = 0, intMes = 0;
+    debts.forEach(d => {
+      if (d.bal <= 0.5) return;
+      const i = d.bal * d.r; d.bal += i; d.int += i; intMes += i;
+      const p = Math.min(d.cuota, d.bal); d.bal -= p; pagos += p;
+      if (d.bal <= 0.5 && !d.paid){ d.bal = 0; d.paid = label(m); }
+    });
+    cop -= gastos + pagos;
+    let extra = 0;
+    if (inyectar) orden.forEach(i => {
+      const d = debts[i];
+      if (d.bal > 0.5 && cop > 0){ const p = Math.min(cop, d.bal); d.bal -= p; cop -= p; extra += p; }
+      if (d.bal <= 0.5 && !d.paid){ d.bal = 0; d.paid = label(m); }
+    });
+    pagos += extra;
+    const deuda = debts.reduce((a,d) => a + d.bal, 0);
+    const fondo = (usd * S.trm + (S.contarCOP ? Math.max(cop,0) : 0)) / S.eurcop;
+    const hit = !metaMes && fondo >= S.meta;
+    if (hit) metaMes = label(m);
+    if (deuda <= 0.5 && !todasMes) todasMes = label(m);
+    if (anio === ly && mes === lm) fondoLimite = fondo;
+    rows.push({mes:label(m), inCOP, prima, inUSD, gastos, pagos, extra, intMes, cop, usd, deuda, fondo, hit});
+  }
+  const fondoHoy = (S.saldoUSD * S.trm + (S.contarCOP ? Math.max(S.saldoCOP,0) : 0)) / S.eurcop;
+  const intTotal = debts.reduce((a,d) => a + d.int, 0);
+  return {rows, debts, gastos, comida, metaMes, fondoHoy, fondoLimite, todasMes, intTotal, orden};
+}
+
+function render(){
+  const P = project();
+  const pct = Math.min(100, P.fondoHoy / S.meta * 100);
+  document.getElementById("goalNow").innerHTML = `${fEUR(P.fondoHoy)} <small>de ${fEUR(S.meta)} hoy</small>`;
+  document.getElementById("bar").style.width = pct + "%";
+  document.getElementById("barWrap").setAttribute("aria-valuenow", Math.round(pct));
+  document.getElementById("goalDate").innerHTML = P.metaMes
+    ? `Fecha estimada para cumplir la meta: <strong>${P.metaMes}</strong> (${pct.toFixed(0)} % hoy).`
+    : `Con estos datos la meta no se cumple en ${P.rows.length} meses (${pct.toFixed(0)} % hoy).`;
+  const faltan = Math.max(0, S.meta - P.fondoHoy);
+  document.getElementById("goalNote").innerHTML = faltan > 0
+    ? `Faltan ${fEUR(faltan)} (${fUSD(faltan * S.eurcop / S.trm)}).`
+    : `La meta ya está cubierta con el ahorro actual.`;
+
+  const limTxt = label(((Number(S.metaLimite.split("-")[0]) - 2026) * 12) + Number(S.metaLimite.split("-")[1]) - 12);
+  document.getElementById("goalDeadline").innerHTML = P.fondoLimite === null
+    ? `La fecha límite (${limTxt}) está fuera del horizonte proyectado.`
+    : P.fondoLimite >= S.meta
+      ? `Al cierre de ${limTxt} tendrías <strong>${fEUR(P.fondoLimite)}</strong>: la meta se cumple a tiempo, con ${fEUR(P.fondoLimite - S.meta)} de margen.`
+      : `Al cierre de ${limTxt} tendrías <strong>${fEUR(P.fondoLimite)}</strong>: te faltarían ${fEUR(S.meta - P.fondoLimite)} para la fecha límite.`;
+  const A = project(true), B = project(false);
+  document.getElementById("debtCompare").innerHTML =
+    `Inyectando el sobrante COP: deudas pagadas en <strong>${A.todasMes || "más allá del horizonte"}</strong>, intereses ${fCOP(A.intTotal)}. ` +
+    `Solo con las cuotas: pagadas en <strong>${B.todasMes || "más allá del horizonte"}</strong>, intereses ${fCOP(B.intTotal)}. ` +
+    `Orden de prioridad: ${A.orden.map(i => S.deudas[i].nombre).join(", ")}.`;
+  const cuotas = S.deudas.reduce((a,d) => a + (d.saldo > 0 ? d.cuota : 0), 0);
+  const libreCOP = S.netoCOP - P.gastos - cuotas;
+  const desc = S.brutoCOP - S.netoCOP;
+  document.getElementById("flows").innerHTML = `
+    <div class="flow" style="--c:var(--cop)"><div class="d">Ingreso Colombia (neto)</div><div class="v">${fCOP(S.netoCOP)}</div><div class="d">Bruto ${fCOP(S.brutoCOP)}, descuentos ${fCOP(desc)} (${(desc/S.brutoCOP*100||0).toFixed(1)} %)</div></div>
+    <div class="flow" style="--c:var(--usd)"><div class="d">Ingreso EE. UU. (stablecoin)</div><div class="v">${fUSD(S.usd)}</div><div class="d">≈ ${fCOP(S.usd * S.trm)}, sin salud ni pensión descontadas</div></div>
+    <div class="flow" style="--c:var(--muted)"><div class="d">Gastos fijos al mes</div><div class="v">${fCOP(P.gastos)}</div><div class="d">Comida en ${fCOP(P.comida)}</div></div>
+    <div class="flow" style="--c:var(--debt)"><div class="d">Cuotas de deuda al mes</div><div class="v">${fCOP(cuotas)}</div><div class="d">Saldo COP libre al mes: <span style="color:${libreCOP<0?'var(--debt)':'inherit'}">${fCOP(libreCOP)}</span></div></div>`;
+
+  const last = P.rows[P.rows.length - 1];
+  document.getElementById("debtTable").innerHTML = `
+    <thead><tr><th>Deuda</th><th>Saldo inicial</th><th>E.A.</th><th>Cuota</th><th>Saldo al final (${last.mes})</th><th>Intereses pagados</th><th>Fecha de pago</th></tr></thead>
+    <tbody>${P.debts.map(d => `<tr><td>${d.nombre}</td><td>${fCOP(d.saldo)}</td><td>${d.ea} %</td><td>${fCOP(d.cuota)}</td><td>${fCOP(d.bal)}</td><td>${fCOP(d.int)}</td><td>${d.paid ? `<span class="paid">${d.paid}</span>` : (d.cuota <= d.bal * d.r ? '<span class="neg">La cuota no cubre intereses</span>' : 'Después del horizonte')}</td></tr>`).join("")}
+    <tr><td><strong>Total</strong></td><td><strong>${fCOP(S.deudas.reduce((a,d)=>a+d.saldo,0))}</strong></td><td></td><td><strong>${fCOP(cuotas)}</strong></td><td><strong>${fCOP(last.deuda)}</strong></td><td><strong>${fCOP(P.debts.reduce((a,d)=>a+d.int,0))}</strong></td><td></td></tr></tbody>`;
+
+  document.getElementById("proj").innerHTML = `
+    <thead><tr><th>Mes</th><th>Ingreso COP</th><th>Prima</th><th>Ingreso USD</th><th>Gastos</th><th>Pago deudas</th><th>Abono extra</th><th>Intereses</th><th>Cuenta COP</th><th>Ahorro USD</th><th>Deuda total</th><th>Fondo meta</th><th>Avance</th></tr></thead>
+    <tbody>${P.rows.map(r => `<tr class="${r.hit?'hit':''}"><td>${r.mes}</td><td>${fCOP(r.inCOP)}</td><td>${fCOP(r.prima)}</td><td>${fUSD(r.inUSD)}</td><td>${fCOP(r.gastos)}</td><td>${fCOP(r.pagos)}</td><td>${fCOP(r.extra)}</td><td>${fCOP(r.intMes)}</td><td class="${r.cop<0?'neg':''}">${fCOP(r.cop)}</td><td>${fUSD(r.usd)}</td><td>${fCOP(r.deuda)}</td><td>${fEUR(r.fondo)}</td><td>${Math.min(999, r.fondo/S.meta*100).toFixed(0)} %</td></tr>`).join("")}</tbody>`;
+
+  drawChart(P);
+}
+
+function drawChart(P){
+  const W=800,H=260,L=56,R=12,T=14,B=30;
+  const fondo = P.rows.map(r => r.fondo), deuda = P.rows.map(r => r.deuda / S.eurcop);
+  const max = Math.max(S.meta, ...fondo, ...deuda) * 1.08 || 1;
+  const n = P.rows.length;
+  const x = i => L + (n === 1 ? 0 : i * (W - L - R) / (n - 1));
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const path = a => a.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  let g = "";
+  for (let k = 0; k <= 4; k++){ const v = max * k / 4; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v/1000)}k €</text>`; }
+  const step = Math.max(1, Math.ceil(n / 8));
+  P.rows.forEach((r,i) => { if (i % step === 0) g += `<text x="${x(i)}" y="${H-8}" text-anchor="middle">${r.mes}</text>`; });
+  g += `<line x1="${L}" x2="${W-R}" y1="${y(S.meta)}" y2="${y(S.meta)}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
+  g += `<path d="${path(deuda)}" fill="none" stroke="var(--debt)" stroke-width="2.5"/>`;
+  g += `<path d="${path(fondo)}" fill="none" stroke="var(--eur)" stroke-width="3"/>`;
+  document.getElementById("chart").innerHTML = g;
+}
+
+document.getElementById("reset").addEventListener("click", () => {
+  S = structuredClone(DEFAULTS); save(); fillInputs(); bindDebts(); render();
+});
+bindInputs(); bindDebts(); render();
+</script>
+</body>
+</html>
